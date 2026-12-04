@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎓 ScholarMatch
+# 🎓 Scholarly
 
 ### Find the scholarships you can actually get.
 
@@ -17,7 +17,7 @@
 </div>
 
 > [!NOTE]
-> "ScholarMatch" is a working name. This document describes the planned scope and has not been verified against the live app.
+> This document describes the planned scope and has not been verified against the live app.
 
 ---
 
@@ -143,4 +143,4 @@ interface Scholarship {
 
 **Made with 💜 for students by Team Nibble 🍪**
 
-</div>  
+</div>
