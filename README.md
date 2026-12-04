@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎓 Scholarly
+# 🎓 ScholarMatch
 
 ### Find the scholarships you can actually get.
 
@@ -33,12 +33,6 @@
 | 3 | 🥧 **Pie chart** | Splits matches by type: Government, Private, College, NGO | 🔴 Must |
 | 4 | 📄 **Scholarship cards** | Amount, deadline, eligibility, official apply link | 🔴 Must |
 | 5 | ⏰ **Deadline sort** | Closest deadlines first | 🟡 Should |
-
-
-
-
-
-
 
 ## 📋 PRD
 
@@ -78,7 +72,6 @@ Scholarship information is scattered across many sites. Students miss deadlines 
 - 📱 Works well on phones
 - ♿ Chart has text labels and does not rely on colour alone
 - 🔒 Personal details are not stored without consent
-
 
 ### 8. Success Metrics (initial targets)
 
