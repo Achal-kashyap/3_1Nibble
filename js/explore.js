@@ -1,7 +1,3 @@
-/* ==========================================================================
-   Scholarly — Explore Scholarships Script (explore.js)
-   ========================================================================== */
-
 var exploreDataset = [];
 var studentProfile = null;
 

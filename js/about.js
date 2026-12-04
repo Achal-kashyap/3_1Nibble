@@ -1,7 +1,3 @@
-/* ==========================================================================
-   Scholarly — About Page Script (about.js)
-   ========================================================================== */
-
 document.addEventListener('DOMContentLoaded', function () {
   var metaEl = document.getElementById('about-dataset-meta');
   if (!metaEl) return;

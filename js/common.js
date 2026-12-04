@@ -1,8 +1,3 @@
-/* ==========================================================================
-   Scholarly — Shared Application Engine (common.js)
-   Beginner-friendly vanilla JavaScript using basic DOM, XHR, and LocalStorage
-   ========================================================================== */
-
 var Scholarly = {};
 
 /* ---- Storage Keys ---- */
