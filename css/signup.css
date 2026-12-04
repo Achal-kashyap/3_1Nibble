@@ -142,6 +142,14 @@
   text-underline-offset: 3px;
 }
 
+.signup-honesty {
+  margin-top: 16px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-align: center;
+}
+
 @media (max-width: 900px) {
   .signup-layout {
     grid-template-columns: 1fr;

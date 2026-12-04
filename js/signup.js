@@ -1,79 +1,150 @@
 /* ==========================================================================
-   Scholarly — Sign Up Script (signup.js)
+   ScholarMatch — Sign Up Script (signup.js)
+   Creates student accounts only. Demo only, not real security.
    ========================================================================== */
 
-document.addEventListener('DOMContentLoaded', function () {
-  var form = document.getElementById('signup-form');
+// Clear all validation error states on the signup form.
+function clearSignupErrors() {
+  var ids = ['signup-name', 'signup-email', 'signup-pw', 'signup-confirm'];
+  var errIds = ['err-signup-name', 'err-signup-email', 'err-signup-pw', 'err-signup-confirm'];
+  var i;
+  for (i = 0; i < ids.length; i++) {
+    var inputEl = document.getElementById(ids[i]);
+    var errEl = document.getElementById(errIds[i]);
+    if (inputEl) { inputEl.classList.remove('has-error'); }
+    if (errEl) { errEl.textContent = ''; }
+  }
+}
+
+// Show a field error message next to the given input.
+function setSignupError(inputEl, errEl, message) {
+  if (errEl) { errEl.textContent = message; }
+  if (inputEl) { inputEl.classList.add('has-error'); }
+}
+
+// Toggle password visibility on the signup password field.
+function bindSignupPasswordToggle() {
+  var pwInput = document.getElementById('signup-pw');
+  var toggleBtn = document.getElementById('toggle-signup-pw');
+  if (!toggleBtn || !pwInput) {
+    return;
+  }
+  toggleBtn.addEventListener('click', function () {
+    var show = pwInput.type === 'password';
+    pwInput.type = show ? 'text' : 'password';
+    toggleBtn.textContent = show ? 'Hide' : 'Show';
+    toggleBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+}
+
+// Reset the saved profile to a fresh starter object for a newly registered student.
+function createStarterStudentProfile(fullName, email) {
+  if (typeof Scholarly === 'undefined') {
+    return;
+  }
+  Scholarly.saveProfile({
+    fullName: fullName,
+    email: email,
+    state: '',
+    gender: 'Prefer not to say',
+    course: '',
+    stream: '',
+    year: '',
+    marks10: '',
+    marks12: '',
+    collegeName: '',
+    collegeType: '',
+    income: '',
+    category: '',
+    hasIncomeCert: 'no',
+    hasDomicileCert: 'no',
+    hasCasteCert: 'not-applicable',
+    hasIdentityDoc: 'no',
+    hasBankAccount: 'yes',
+    isDemoProfile: false
+  });
+}
+
+// Validate signup inputs, reject duplicates, save student, and redirect to profile.
+function handleSignupSubmit(event) {
+  event.preventDefault();
+  clearSignupErrors();
+
   var nameInput = document.getElementById('signup-name');
   var emailInput = document.getElementById('signup-email');
   var pwInput = document.getElementById('signup-pw');
   var confirmInput = document.getElementById('signup-confirm');
-  var toggleBtn = document.getElementById('toggle-signup-pw');
 
   var errName = document.getElementById('err-signup-name');
   var errEmail = document.getElementById('err-signup-email');
   var errPw = document.getElementById('err-signup-pw');
   var errConfirm = document.getElementById('err-signup-confirm');
 
-  if (toggleBtn && pwInput) {
-    toggleBtn.addEventListener('click', function () {
-      var show = pwInput.type === 'password';
-      pwInput.type = show ? 'text' : 'password';
-      toggleBtn.textContent = show ? 'Hide' : 'Show';
-    });
+  var nameVal = nameInput.value.trim();
+  var emailVal = emailInput.value.trim();
+  var pwVal = pwInput.value;
+  var confirmVal = confirmInput.value;
+  var hasError = false;
+
+  if (!nameVal) {
+    setSignupError(nameInput, errName, 'Please enter your full name.');
+    hasError = true;
+  } else if (nameVal.length < 2) {
+    setSignupError(nameInput, errName, 'Name must be at least 2 characters.');
+    hasError = true;
   }
 
-  if (!form) return;
+  if (!emailVal) {
+    setSignupError(emailInput, errEmail, 'Please enter your email.');
+    hasError = true;
+  } else if (emailVal.indexOf('@') === -1 || emailVal.indexOf('.') === -1) {
+    setSignupError(emailInput, errEmail, 'Please enter a valid email address.');
+    hasError = true;
+  }
 
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    var inputs = [nameInput, emailInput, pwInput, confirmInput];
-    var errs = [errName, errEmail, errPw, errConfirm];
-    for (var i = 0; i < inputs.length; i++) {
-      inputs[i].classList.remove('has-error');
-      errs[i].textContent = '';
-    }
+  if (!pwVal) {
+    setSignupError(pwInput, errPw, 'Please enter a password.');
+    hasError = true;
+  } else if (pwVal.length < 6) {
+    setSignupError(pwInput, errPw, 'Use at least 6 characters.');
+    hasError = true;
+  }
 
-    var nameVal = nameInput.value.trim();
-    var emailVal = emailInput.value.trim();
-    var pwVal = pwInput.value;
-    var confirmVal = confirmInput.value;
-    var ok = true;
+  if (confirmVal !== pwVal) {
+    setSignupError(confirmInput, errConfirm, 'Passwords do not match.');
+    hasError = true;
+  }
 
-    if (nameVal.length < 2) {
-      errName.textContent = 'Enter your full name.';
-      nameInput.classList.add('has-error');
-      ok = false;
-    }
-    if (!emailVal || emailVal.indexOf('@') === -1 || emailVal.indexOf('.') === -1) {
-      errEmail.textContent = 'Enter a valid email address.';
-      emailInput.classList.add('has-error');
-      ok = false;
-    }
-    if (pwVal.length < 6) {
-      errPw.textContent = 'Use at least 6 characters.';
-      pwInput.classList.add('has-error');
-      ok = false;
-    }
-    if (confirmVal !== pwVal) {
-      errConfirm.textContent = 'Passwords do not match.';
-      confirmInput.classList.add('has-error');
-      ok = false;
-    }
+  if (hasError) {
+    return;
+  }
 
-    if (!ok) return;
+  var existing = findUserByEmail(emailVal);
+  if (existing !== null) {
+    setSignupError(emailInput, errEmail, 'An account with this email already exists.');
+    return;
+  }
 
-    var profile = Scholarly.getProfile();
-    profile.fullName = nameVal;
-    profile.email = emailVal;
-    profile.isDemoProfile = false;
-    Scholarly.saveProfile(profile);
-    Scholarly.saveAuth({
-      loggedIn: true,
-      name: nameVal,
-      email: emailVal,
-      isDemo: true
-    });
-    window.location.href = 'profile.html';
-  });
+  var emailLower = emailVal.toLowerCase();
+  // Demo only, not real security: store only passCode, never the plain password.
+  var newStudent = {
+    name: nameVal,
+    email: emailLower,
+    passCode: makePasswordCode(pwVal),
+    role: 'student'
+  };
+
+  saveStoredUser(newStudent);
+  saveSession(newStudent);
+  createStarterStudentProfile(nameVal, emailLower);
+
+  window.location.href = ROOT + 'pages/profile.html';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  bindSignupPasswordToggle();
+  var form = document.getElementById('signup-form');
+  if (form) {
+    form.addEventListener('submit', handleSignupSubmit);
+  }
 });

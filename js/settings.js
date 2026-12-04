@@ -82,7 +82,11 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   document.getElementById('btn-logout').addEventListener('click', function () {
-    Scholarly.saveAuth({ loggedIn: false, name: '', email: '', isDemo: true });
-    window.location.href = 'login.html';
+    if (typeof logout === 'function') {
+      logout();
+      return;
+    }
+    localStorage.removeItem('sf_session');
+    window.location.href = '../index.html';
   });
 });

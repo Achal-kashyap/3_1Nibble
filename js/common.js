@@ -170,7 +170,13 @@ Scholarly.DEFAULT_SETTINGS = {
 
 /* ---- Relative Base Path Helper ---- */
 Scholarly.getBasePath = function () {
+  if (typeof ROOT !== 'undefined') {
+    return ROOT;
+  }
   var path = window.location.pathname;
+  if (path.indexOf('/pages/admin/') !== -1) {
+    return '../../';
+  }
   if (path.indexOf('/pages/') !== -1) {
     return '../';
   }
@@ -182,10 +188,10 @@ Scholarly.pageHref = function (pageFile) {
   if (pageFile === 'index.html') {
     return base + 'index.html';
   }
-  if (base === '../') {
-    return pageFile;
+  if (pageFile.indexOf('pages/') === 0) {
+    return base + pageFile;
   }
-  return 'pages/' + pageFile;
+  return base + 'pages/' + pageFile;
 };
 
 /* ---- Safe LocalStorage Helpers ---- */
@@ -1304,6 +1310,371 @@ Scholarly.showToast = function (message) {
   }, 2600);
 };
 
+/* ---- Active Auth Session Helper ---- */
+Scholarly.getActiveSession = function () {
+  if (typeof getSession === 'function') {
+    return getSession();
+  }
+  return null;
+};
+
+Scholarly.triggerLogout = function () {
+  if (typeof logout === 'function') {
+    logout();
+    return;
+  }
+  localStorage.removeItem('sf_session');
+  window.location.href = Scholarly.getBasePath() + 'index.html';
+};
+
+Scholarly.createAvatarMenu = function (session) {
+  var base = Scholarly.getBasePath();
+  var wrap = document.createElement('div');
+  wrap.className = 'nav-avatar-wrap';
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'nav-avatar-btn';
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-haspopup', 'true');
+  btn.setAttribute('aria-label', 'Account menu');
+
+  var initialsSpan = document.createElement('span');
+  initialsSpan.className = 'nav-avatar-initials';
+  initialsSpan.textContent = Scholarly.getInitials(session.name);
+
+  var nameSpan = document.createElement('span');
+  nameSpan.className = 'nav-avatar-name';
+  nameSpan.textContent = session.name || (session.role === 'admin' ? 'Admin Demo' : 'Student');
+
+  var caretWrap = document.createElement('span');
+  caretWrap.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+
+  btn.appendChild(initialsSpan);
+  btn.appendChild(nameSpan);
+  btn.appendChild(caretWrap);
+
+  var menu = document.createElement('div');
+  menu.className = 'nav-avatar-menu';
+  menu.setAttribute('role', 'menu');
+  menu.hidden = true;
+
+  if (session.role === 'student') {
+    var profileLink = document.createElement('a');
+    profileLink.className = 'nav-avatar-item';
+    profileLink.href = base + 'pages/profile.html';
+    profileLink.setAttribute('role', 'menuitem');
+    profileLink.textContent = 'Profile';
+
+    var settingsLink = document.createElement('a');
+    settingsLink.className = 'nav-avatar-item';
+    settingsLink.href = base + 'pages/settings.html';
+    settingsLink.setAttribute('role', 'menuitem');
+    settingsLink.textContent = 'Settings';
+
+    var divider = document.createElement('div');
+    divider.className = 'nav-avatar-divider';
+
+    menu.appendChild(profileLink);
+    menu.appendChild(settingsLink);
+    menu.appendChild(divider);
+  }
+
+  var logoutBtn = document.createElement('button');
+  logoutBtn.type = 'button';
+  logoutBtn.className = 'nav-avatar-item is-danger';
+  logoutBtn.setAttribute('role', 'menuitem');
+  logoutBtn.textContent = 'Logout';
+  logoutBtn.addEventListener('click', function () {
+    Scholarly.triggerLogout();
+  });
+  menu.appendChild(logoutBtn);
+
+  btn.addEventListener('click', function (event) {
+    event.stopPropagation();
+    var isOpen = !menu.hidden;
+    menu.hidden = isOpen;
+    btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!menu.hidden && !wrap.contains(event.target)) {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !menu.hidden) {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  wrap.appendChild(btn);
+  wrap.appendChild(menu);
+  return wrap;
+};
+
+Scholarly.getNavConfigForSession = function (session) {
+  var base = Scholarly.getBasePath();
+  if (session && session.role === 'admin') {
+    return {
+      isAdmin: true,
+      brandHref: base + 'pages/admin/admin-dashboard.html',
+      links: [
+        { label: 'Dashboard', href: base + 'pages/admin/admin-dashboard.html', match: 'admin-dashboard.html' },
+        { label: 'Scholarships', href: base + 'pages/admin/admin-scholarships.html', match: 'admin-scholarships.html' },
+        { label: 'Announcements', href: base + 'pages/admin/admin-announcements.html', match: 'admin-announcements.html' }
+      ]
+    };
+  }
+  if (session && session.role === 'student') {
+    return {
+      isAdmin: false,
+      brandHref: base + 'index.html',
+      links: [
+        { label: 'Dashboard', href: base + 'pages/dashboard.html', match: 'dashboard.html' },
+        { label: 'Matches', href: base + 'pages/matches.html', match: 'matches.html' },
+        { label: 'Saved', href: base + 'pages/saved.html', match: 'saved.html' },
+        { label: 'Applications', href: base + 'pages/applications.html', match: 'applications.html' },
+        { label: 'Readiness', href: base + 'pages/readiness.html', match: 'readiness.html' }
+      ]
+    };
+  }
+  return {
+    isAdmin: false,
+    brandHref: base + 'index.html',
+    links: [
+      { label: 'Home', href: base + 'index.html', match: 'index.html' },
+      { label: 'Explore', href: base + 'pages/explore.html', match: 'explore.html' },
+      { label: 'How It Works', href: base + 'pages/how-it-works.html', match: 'how-it-works.html' },
+      { label: 'About', href: base + 'pages/about.html', match: 'about.html' }
+    ]
+  };
+};
+
+Scholarly.isNavLinkActive = function (matchFile) {
+  var path = window.location.pathname;
+  if (matchFile === 'index.html') {
+    return path.indexOf('/pages/') === -1;
+  }
+  return path.indexOf(matchFile) !== -1;
+};
+
+Scholarly.createBrandElement = function (brandHref, isAdmin) {
+  var base = Scholarly.getBasePath();
+  var brand = document.createElement('a');
+  brand.className = 'brand-link';
+  brand.href = brandHref;
+
+  var logo = document.createElement('img');
+  logo.src = base + 'assets/logos/scholarly-mark.svg';
+  logo.alt = 'ScholarMatch logo';
+
+  var name = document.createElement('span');
+  name.textContent = 'ScholarMatch';
+
+  brand.appendChild(logo);
+  brand.appendChild(name);
+
+  if (isAdmin) {
+    var badge = document.createElement('span');
+    badge.className = 'nav-role-badge';
+    badge.textContent = 'Admin';
+    brand.appendChild(badge);
+  }
+  return brand;
+};
+
+Scholarly.renderSessionNavbar = function () {
+  var navBar = document.querySelector('.site-header .nav-bar');
+  if (!navBar) {
+    return;
+  }
+
+  var base = Scholarly.getBasePath();
+  var session = Scholarly.getActiveSession();
+  var config = Scholarly.getNavConfigForSession(session);
+
+  navBar.innerHTML = '';
+  navBar.appendChild(Scholarly.createBrandElement(config.brandHref, config.isAdmin));
+
+  var nav = document.createElement('nav');
+  nav.className = 'nav-links';
+  nav.setAttribute('aria-label', 'Primary');
+
+  var i;
+  for (i = 0; i < config.links.length; i++) {
+    var item = config.links[i];
+    var link = document.createElement('a');
+    link.href = item.href;
+    link.className = 'nav-link' + (Scholarly.isNavLinkActive(item.match) ? ' active' : '');
+    link.textContent = item.label;
+    nav.appendChild(link);
+  }
+  navBar.appendChild(nav);
+
+  var rightWrap = document.createElement('div');
+  rightWrap.className = 'nav-right-controls';
+
+  if (session === null) {
+    var actions = document.createElement('div');
+    actions.className = 'nav-actions';
+
+    var loginLink = document.createElement('a');
+    loginLink.href = base + 'pages/login.html';
+    loginLink.className = 'nav-text-action';
+    loginLink.textContent = 'Login';
+
+    var joinLink = document.createElement('a');
+    joinLink.href = base + 'pages/signup.html';
+    joinLink.className = 'btn btn-primary btn-sm';
+    joinLink.textContent = 'Join Now';
+
+    actions.appendChild(loginLink);
+    actions.appendChild(joinLink);
+    rightWrap.appendChild(actions);
+  } else {
+    rightWrap.appendChild(Scholarly.createAvatarMenu(session));
+    var bellMount = document.createElement('div');
+    bellMount.className = 'nav-bell-mount';
+    bellMount.id = 'nav-bell-mount';
+    rightWrap.appendChild(bellMount);
+  }
+
+  var toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'nav-toggle';
+  toggle.id = 'nav-toggle';
+  toggle.setAttribute('aria-label', 'Open menu');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>';
+  rightWrap.appendChild(toggle);
+
+  navBar.appendChild(rightWrap);
+  Scholarly.renderMobileDrawer(session, config);
+};
+
+Scholarly.renderMobileDrawer = function (session, config) {
+  var drawer = document.getElementById('mobile-drawer');
+  if (!drawer) {
+    return;
+  }
+  var base = Scholarly.getBasePath();
+  drawer.innerHTML = '';
+
+  var panel = document.createElement('div');
+  panel.className = 'mobile-drawer-panel';
+
+  var head = document.createElement('div');
+  head.className = 'mobile-drawer-head';
+  head.appendChild(Scholarly.createBrandElement(config.brandHref, config.isAdmin));
+
+  var closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'btn-icon';
+  closeBtn.id = 'drawer-close';
+  closeBtn.setAttribute('aria-label', 'Close menu');
+  closeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>';
+  head.appendChild(closeBtn);
+  panel.appendChild(head);
+
+  var navList = document.createElement('nav');
+  navList.className = 'mobile-nav-list';
+  navList.setAttribute('aria-label', 'Mobile navigation');
+  var i;
+  for (i = 0; i < config.links.length; i++) {
+    var item = config.links[i];
+    var a = document.createElement('a');
+    a.href = item.href;
+    a.textContent = item.label;
+    if (Scholarly.isNavLinkActive(item.match)) {
+      a.className = 'active';
+    }
+    navList.appendChild(a);
+  }
+  if (session && session.role === 'student') {
+    var profA = document.createElement('a');
+    profA.href = base + 'pages/profile.html';
+    profA.textContent = 'Profile';
+    navList.appendChild(profA);
+
+    var setA = document.createElement('a');
+    setA.href = base + 'pages/settings.html';
+    setA.textContent = 'Settings';
+    navList.appendChild(setA);
+  }
+  panel.appendChild(navList);
+
+  var actions = document.createElement('div');
+  actions.className = 'mobile-drawer-actions';
+  if (session === null) {
+    var loginA = document.createElement('a');
+    loginA.href = base + 'pages/login.html';
+    loginA.className = 'btn btn-secondary';
+    loginA.textContent = 'Login';
+
+    var joinA = document.createElement('a');
+    joinA.href = base + 'pages/signup.html';
+    joinA.className = 'btn btn-primary';
+    joinA.textContent = 'Join Now';
+
+    actions.appendChild(loginA);
+    actions.appendChild(joinA);
+  } else {
+    var outBtn = document.createElement('button');
+    outBtn.type = 'button';
+    outBtn.className = 'btn btn-danger-outline';
+    outBtn.textContent = 'Logout';
+    outBtn.addEventListener('click', function () {
+      Scholarly.triggerLogout();
+    });
+    actions.appendChild(outBtn);
+  }
+  panel.appendChild(actions);
+  drawer.appendChild(panel);
+};
+
+Scholarly.renderTopbarSessionControls = function () {
+  var topbarRight = document.querySelector('.app-topbar .topbar-right');
+  if (!topbarRight || document.getElementById('topbar-auth-controls')) {
+    return;
+  }
+
+  var base = Scholarly.getBasePath();
+  var session = Scholarly.getActiveSession();
+
+  var holder = document.createElement('div');
+  holder.className = 'nav-right-controls';
+  holder.id = 'topbar-auth-controls';
+
+  if (session === null) {
+    topbarRight.innerHTML = '';
+    var loginLink = document.createElement('a');
+    loginLink.href = base + 'pages/login.html';
+    loginLink.className = 'nav-text-action';
+    loginLink.textContent = 'Login';
+
+    var joinLink = document.createElement('a');
+    joinLink.href = base + 'pages/signup.html';
+    joinLink.className = 'btn btn-primary btn-sm';
+    joinLink.textContent = 'Join Now';
+
+    holder.appendChild(loginLink);
+    holder.appendChild(joinLink);
+    topbarRight.appendChild(holder);
+    return;
+  }
+
+  holder.appendChild(Scholarly.createAvatarMenu(session));
+  var bellMount = document.createElement('div');
+  bellMount.className = 'nav-bell-mount';
+  bellMount.id = 'nav-bell-mount';
+  holder.appendChild(bellMount);
+  topbarRight.appendChild(holder);
+};
+
 /* ---- Public Mobile Navigation ---- */
 Scholarly.initPublicNav = function () {
   var toggle = document.getElementById('nav-toggle');
@@ -1332,6 +1703,8 @@ Scholarly.renderWorkspaceSidebar = function (activePage) {
   var mount = document.getElementById('workspace-sidebar');
   if (!mount) return;
 
+  var base = Scholarly.getBasePath();
+  var session = Scholarly.getActiveSession();
   var profile = Scholarly.getProfile();
   var savedCount = Scholarly.getSavedIds().length;
   var compareCount = Scholarly.getCompareIds().length;
@@ -1342,50 +1715,81 @@ Scholarly.renderWorkspaceSidebar = function (activePage) {
     if (!notifs[n].read) unreadCount++;
   }
 
-  var groups = [
-    {
-      title: 'Overview',
-      items: [
-        { key: 'dashboard', label: 'Dashboard', href: 'dashboard.html', icon: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>' },
-        { key: 'explore', label: 'Explore', href: 'explore.html', icon: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>' },
-        { key: 'matches', label: 'Matches', href: 'matches.html', icon: '<path d="M12 2l2.9 6.2L22 9.2l-5 4.8 1.2 7L12 17.6 5.8 21 7 14 2 9.2l7.1-1z"/>' }
-      ]
-    },
-    {
-      title: 'Preparation',
-      items: [
-        { key: 'readiness', label: 'Readiness Center', href: 'readiness.html', icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>' },
-        { key: 'documents', label: 'Documents', href: 'documents.html', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/>' },
-        { key: 'applications', label: 'Applications', href: 'applications.html', countId: 'sb-count-apps', count: appsCount, icon: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
-        { key: 'deadlines', label: 'Deadlines', href: 'deadlines.html', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>' }
-      ]
-    },
-    {
-      title: 'Shortlist & Tools',
-      items: [
-        { key: 'saved', label: 'Saved', href: 'saved.html', countId: 'sb-count-saved', count: savedCount, icon: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>' },
-        { key: 'compare', label: 'Compare', href: 'compare.html', countId: 'sb-count-compare', count: compareCount, icon: '<path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>' },
-        { key: 'why-you-match', label: 'Why You Match', href: 'why-you-match.html', icon: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>' },
-        { key: 'ai-assistant', label: 'AI Assistant', href: 'ai-assistant.html', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' }
-      ]
-    },
-    {
-      title: 'Account',
-      items: [
-        { key: 'profile', label: 'My Profile', href: 'profile.html', icon: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' },
-        { key: 'notifications', label: 'Notifications', href: 'notifications.html', countId: 'sb-count-notifs', count: unreadCount, icon: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' },
-        { key: 'settings', label: 'Settings', href: 'settings.html', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' }
-      ]
-    }
-  ];
+  var groups = [];
+  if (session === null) {
+    groups = [
+      {
+        title: 'Explore',
+        items: [
+          { key: 'home', label: 'Home', href: base + 'index.html', icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' },
+          { key: 'explore', label: 'Explore', href: base + 'pages/explore.html', icon: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>' },
+          { key: 'how-it-works', label: 'How It Works', href: base + 'pages/how-it-works.html', icon: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>' },
+          { key: 'about', label: 'About', href: base + 'pages/about.html', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>' }
+        ]
+      }
+    ];
+  } else if (session.role === 'admin') {
+    groups = [
+      {
+        title: 'Admin Console',
+        items: [
+          { key: 'admin-dashboard', label: 'Dashboard', href: base + 'pages/admin/admin-dashboard.html', icon: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>' },
+          { key: 'admin-scholarships', label: 'Scholarships', href: base + 'pages/admin/admin-scholarships.html', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>' },
+          { key: 'admin-announcements', label: 'Announcements', href: base + 'pages/admin/admin-announcements.html', icon: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' },
+          { key: 'explore', label: 'Explore', href: base + 'pages/explore.html', icon: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>' }
+        ]
+      }
+    ];
+  } else {
+    groups = [
+      {
+        title: 'Overview',
+        items: [
+          { key: 'dashboard', label: 'Dashboard', href: base + 'pages/dashboard.html', icon: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>' },
+          { key: 'explore', label: 'Explore', href: base + 'pages/explore.html', icon: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>' },
+          { key: 'matches', label: 'Matches', href: base + 'pages/matches.html', icon: '<path d="M12 2l2.9 6.2L22 9.2l-5 4.8 1.2 7L12 17.6 5.8 21 7 14 2 9.2l7.1-1z"/>' }
+        ]
+      },
+      {
+        title: 'Preparation',
+        items: [
+          { key: 'readiness', label: 'Readiness Center', href: base + 'pages/readiness.html', icon: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>' },
+          { key: 'documents', label: 'Documents', href: base + 'pages/documents.html', icon: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/>' },
+          { key: 'applications', label: 'Applications', href: base + 'pages/applications.html', countId: 'sb-count-apps', count: appsCount, icon: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
+          { key: 'deadlines', label: 'Deadlines', href: base + 'pages/deadlines.html', icon: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>' }
+        ]
+      },
+      {
+        title: 'Shortlist & Tools',
+        items: [
+          { key: 'saved', label: 'Saved', href: base + 'pages/saved.html', countId: 'sb-count-saved', count: savedCount, icon: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>' },
+          { key: 'compare', label: 'Compare', href: base + 'pages/compare.html', countId: 'sb-count-compare', count: compareCount, icon: '<path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>' },
+          { key: 'why-you-match', label: 'Why You Match', href: base + 'pages/why-you-match.html', icon: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>' },
+          { key: 'ai-assistant', label: 'AI Assistant', href: base + 'pages/ai-assistant.html', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' }
+        ]
+      },
+      {
+        title: 'Account',
+        items: [
+          { key: 'profile', label: 'My Profile', href: base + 'pages/profile.html', icon: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>' },
+          { key: 'notifications', label: 'Notifications', href: base + 'pages/notifications.html', countId: 'sb-count-notifs', count: unreadCount, icon: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' },
+          { key: 'settings', label: 'Settings', href: base + 'pages/settings.html', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' }
+        ]
+      }
+    ];
+  }
 
   var html = '';
   html += '<div class="sidebar-head">';
-  html += '  <a href="../index.html" class="brand-link"><img src="../assets/logos/scholarly-mark.svg" alt="Scholarly logo"><span>Scholarly</span></a>';
+  html += '  <a href="' + base + 'index.html" class="brand-link"><img src="' + base + 'assets/logos/scholarly-mark.svg" alt="ScholarMatch logo"><span>ScholarMatch</span>';
+  if (session && session.role === 'admin') {
+    html += '<span class="nav-role-badge">Admin</span>';
+  }
+  html += '</a>';
   html += '  <button type="button" class="sidebar-close" id="sidebar-close-btn" aria-label="Close navigation"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg></button>';
   html += '</div>';
   html += '<div class="sidebar-scroll">';
-  html += '  <a href="../index.html" class="sidebar-home-link">';
+  html += '  <a href="' + base + 'index.html" class="sidebar-home-link">';
   html += '    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>';
   html += '    <span>Back to Home</span>';
   html += '  </a>';
@@ -1411,23 +1815,44 @@ Scholarly.renderWorkspaceSidebar = function (activePage) {
 
   html += '</div>';
   html += '<div class="sidebar-foot">';
-  html += '  <a href="profile.html" class="sidebar-user">';
-  html += '    <span class="user-initials" id="sb-user-initials"></span>';
-  html += '    <span class="user-meta">';
-  html += '      <span class="user-meta-name" id="sb-user-name"></span>';
-  html += '      <span class="user-meta-sub" id="sb-user-sub"></span>';
-  html += '    </span>';
-  html += '  </a>';
+  if (session === null) {
+    html += '  <a href="' + base + 'pages/login.html" class="btn btn-primary btn-sm" style="width:100%;">Login / Join Now</a>';
+  } else {
+    var userTarget = session.role === 'admin' ? (base + 'pages/admin/admin-dashboard.html') : (base + 'pages/profile.html');
+    html += '  <a href="' + userTarget + '" class="sidebar-user">';
+    html += '    <span class="user-initials" id="sb-user-initials"></span>';
+    html += '    <span class="user-meta">';
+    html += '      <span class="user-meta-name" id="sb-user-name"></span>';
+    html += '      <span class="user-meta-sub" id="sb-user-sub"></span>';
+    html += '    </span>';
+    html += '  </a>';
+    html += '  <button type="button" class="sidebar-logout-btn" id="sb-logout-btn">Logout</button>';
+  }
   html += '</div>';
 
   mount.innerHTML = html;
 
-  var initialsEl = document.getElementById('sb-user-initials');
-  var nameEl = document.getElementById('sb-user-name');
-  var subEl = document.getElementById('sb-user-sub');
-  if (initialsEl) initialsEl.textContent = Scholarly.getInitials(profile.fullName);
-  if (nameEl) nameEl.textContent = profile.fullName || 'Student Profile';
-  if (subEl) subEl.textContent = (profile.course || 'Complete profile') + (profile.year ? ' · ' + profile.year : '');
+  if (session !== null) {
+    var displayName = session.name || profile.fullName || 'Student';
+    var initialsEl = document.getElementById('sb-user-initials');
+    var nameEl = document.getElementById('sb-user-name');
+    var subEl = document.getElementById('sb-user-sub');
+    if (initialsEl) initialsEl.textContent = Scholarly.getInitials(displayName);
+    if (nameEl) nameEl.textContent = displayName;
+    if (subEl) {
+      if (session.role === 'admin') {
+        subEl.textContent = 'Admin account';
+      } else {
+        subEl.textContent = (profile.course || 'Complete profile') + (profile.year ? ' · ' + profile.year : '');
+      }
+    }
+    var sbLogout = document.getElementById('sb-logout-btn');
+    if (sbLogout) {
+      sbLogout.addEventListener('click', function () {
+        Scholarly.triggerLogout();
+      });
+    }
+  }
 
   var backdrop = document.getElementById('sidebar-backdrop');
   var menuBtn = document.getElementById('sidebar-menu-btn');
@@ -1501,6 +1926,8 @@ Scholarly.initScrollReveal = function () {
 };
 
 document.addEventListener('DOMContentLoaded', function () {
+  Scholarly.renderSessionNavbar();
+  Scholarly.renderTopbarSessionControls();
   Scholarly.initPublicNav();
   Scholarly.initScrollReveal();
 });
