@@ -367,87 +367,81 @@ Scholarly.resetAllDemoData = function () {
   localStorage.removeItem(Scholarly.KEYS.SETTINGS);
 };
 
-/* ---- Basic XMLHttpRequest JSON Loader (No async/await or Promises) ---- */
-Scholarly.loadJSON = function (relativeUrl, onSuccess, onError) {
-  var xhr = new XMLHttpRequest();
-  xhr.open('GET', Scholarly.getBasePath() + relativeUrl, true);
-  xhr.onreadystatechange = function () {
-    if (xhr.readyState === 4) {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          var parsed = JSON.parse(xhr.responseText);
-          onSuccess(parsed);
-        } catch (err) {
-          if (onError) onError(err);
-        }
-      } else {
-        if (onError) onError(new Error('Failed to load ' + relativeUrl));
+/* ---- Admin Scholarship Edits & Joined Dataset (No XHR/fetch) ---- */
+Scholarly.getAdminScholarships = function () {
+  var raw = localStorage.getItem('sf_admin_scholarships');
+  if (raw === null) {
+    return [];
+  }
+  try {
+    var parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.length === 'number') {
+      return parsed;
+    }
+    return [];
+  } catch (err) {
+    return [];
+  }
+};
+
+Scholarly.saveAdminScholarships = function (list) {
+  Scholarly.setStorage('sf_admin_scholarships', list);
+};
+
+// Join sf_admin_scholarships to sampleScholarships by id with a for loop.
+Scholarly.getJoinedScholarships = function (includeArchived) {
+  var baseList = typeof sampleScholarships !== 'undefined'
+    ? sampleScholarships
+    : (Scholarly.cache.scholarships || []);
+  var edits = Scholarly.getAdminScholarships();
+  var result = [];
+  var i;
+  var j;
+
+  for (i = 0; i < baseList.length; i++) {
+    var baseItem = JSON.parse(JSON.stringify(baseList[i]));
+    var override = null;
+    for (j = 0; j < edits.length; j++) {
+      if (edits[j].id === baseItem.id) {
+        override = edits[j];
+        break;
       }
     }
-  };
-  xhr.onerror = function () {
-    if (onError) onError(new Error('Network error loading ' + relativeUrl));
-  };
-  xhr.send();
+    var chosen = override ? JSON.parse(JSON.stringify(override)) : baseItem;
+    if (includeArchived || !chosen.archived) {
+      result.push(chosen);
+    }
+  }
+
+  for (j = 0; j < edits.length; j++) {
+    var inBase = false;
+    for (i = 0; i < baseList.length; i++) {
+      if (baseList[i].id === edits[j].id) {
+        inBase = true;
+        break;
+      }
+    }
+    if (!inBase && (includeArchived || !edits[j].archived)) {
+      result.push(JSON.parse(JSON.stringify(edits[j])));
+    }
+  }
+
+  return result;
 };
 
 Scholarly.loadAppData = function (callback) {
-  if (Scholarly.cache.scholarships && Scholarly.cache.documents && Scholarly.cache.notifications) {
-    callback({
-      scholarships: Scholarly.cache.scholarships,
-      documents: Scholarly.cache.documents,
-      notifications: Scholarly.getNotifications(Scholarly.cache.notifications)
-    });
-    return;
-  }
+  var scholarships = Scholarly.getJoinedScholarships(false);
+  var documents = typeof sampleDocuments !== 'undefined'
+    ? JSON.parse(JSON.stringify(sampleDocuments))
+    : (Scholarly.cache.documents || []);
+  Scholarly.cache.scholarships = scholarships;
+  Scholarly.cache.documents = documents;
 
-  var remaining = 3;
-  var done = function () {
-    remaining = remaining - 1;
-    if (remaining === 0) {
-      callback({
-        scholarships: Scholarly.cache.scholarships || [],
-        documents: Scholarly.cache.documents || [],
-        notifications: Scholarly.getNotifications(Scholarly.cache.notifications || [])
-      });
-    }
-  };
-
-  Scholarly.loadJSON(
-    'data/scholarships.json',
-    function (res) {
-      Scholarly.cache.scholarships = res.scholarships || [];
-      done();
-    },
-    function () {
-      Scholarly.cache.scholarships = [];
-      done();
-    }
-  );
-
-  Scholarly.loadJSON(
-    'data/documents.json',
-    function (res) {
-      Scholarly.cache.documents = res.documents || [];
-      done();
-    },
-    function () {
-      Scholarly.cache.documents = [];
-      done();
-    }
-  );
-
-  Scholarly.loadJSON(
-    'data/demo-notifications.json',
-    function (res) {
-      Scholarly.cache.notifications = res.notifications || [];
-      done();
-    },
-    function () {
-      Scholarly.cache.notifications = [];
-      done();
-    }
-  );
+  callback({
+    scholarships: scholarships,
+    documents: documents,
+    notifications: Scholarly.getNotifications([])
+  });
 };
 
 Scholarly.getNotifications = function (seedList) {
@@ -1891,10 +1885,14 @@ Scholarly.updateSidebarCounts = function () {
     appsEl.textContent = ac > 0 ? String(ac) : '';
   }
   if (notifsEl) {
-    var list = Scholarly.getNotifications();
     var unread = 0;
-    for (var i = 0; i < list.length; i++) {
-      if (!list[i].read) unread++;
+    if (typeof getUnreadCountForAudience === 'function') {
+      unread = getUnreadCountForAudience('student');
+    } else {
+      var list = Scholarly.getNotifications();
+      for (var i = 0; i < list.length; i++) {
+        if (!list[i].read) unread++;
+      }
     }
     notifsEl.textContent = unread > 0 ? String(unread) : '';
   }

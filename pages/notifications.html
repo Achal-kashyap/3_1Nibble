@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Notifications — Scholarly</title>
+    <title>Notifications — ScholarMatch</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -12,7 +12,10 @@
     <script>var ROOT = "../";</script>
     <script src="../js/auth.js"></script>
     <script>requireRole("student");</script>
+    <script src="../data/scholarships.js" defer></script>
+    <script src="../data/documents.js" defer></script>
     <script src="../js/common.js" defer></script>
+    <script src="../js/notify.js" defer></script>
     <script src="../js/notifications.js" defer></script>
   </head>
   <body class="workspace-body">
@@ -41,7 +44,7 @@
           <div class="page-header">
             <div>
               <h1>Notifications</h1>
-              <p>Local demo alerts covering matching opportunities, deadline warnings, and saved updates.</p>
+              <p>Alerts are created in this browser. SMS and email alerts are Coming Soon.</p>
             </div>
             <span class="notif-summary num" id="notif-summary">0 unread</span>
           </div>
@@ -51,7 +54,7 @@
               <button type="button" class="active" data-f="all">All</button>
               <button type="button" data-f="unread">Unread</button>
               <button type="button" data-f="deadline">Deadlines</button>
-              <button type="button" data-f="match">Matches</button>
+              <button type="button" data-f="announcement">Announcements</button>
               <button type="button" data-f="readiness">Readiness</button>
             </div>
           </div>
@@ -59,8 +62,8 @@
           <section class="surface notif-list" id="notif-list"></section>
 
           <div class="empty-state" id="notif-empty" hidden>
-            <h3>No notifications in this view.</h3>
-            <p>You are caught up across your local demo alerts.</p>
+            <h3>You are all caught up.</h3>
+            <p>No notifications match this filter right now.</p>
           </div>
         </main>
       </div>
