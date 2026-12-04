@@ -34,27 +34,11 @@
 | 4 | 📄 **Scholarship cards** | Amount, deadline, eligibility, official apply link | 🔴 Must |
 | 5 | ⏰ **Deadline sort** | Closest deadlines first | 🟡 Should |
 
-**🚫 Not in MVP:** login, in-app applications, payments, notifications, mobile app.
 
-### 🔄 User Flow
 
-```mermaid
-flowchart LR
-    A[📝 Enter details] --> B[🔍 Filter] --> C[🥧 Pie chart] --> D[📄 Pick scholarship] --> E[✅ Apply on official site]
-```
 
-### 🥧 Chart Preview (sample data)
 
-```mermaid
-pie showData
-    title Matched Scholarships by Type
-    "Government" : 45
-    "Private" : 25
-    "College" : 20
-    "NGO" : 10
-```
 
----
 
 ## 📋 PRD
 
@@ -95,26 +79,6 @@ Scholarship information is scattered across many sites. Students miss deadlines 
 - ♿ Chart has text labels and does not rely on colour alone
 - 🔒 Personal details are not stored without consent
 
-### 7. Data Model
-
-```ts
-interface Scholarship {
-  id: string;
-  name: string;
-  type: "Government" | "Private" | "College" | "NGO";
-  amount: number;          // INR
-  deadline: string;        // ISO date
-  minMarks: number;        // percentage
-  maxIncome: number | null;
-  categories: string[];
-  genders: string[];
-  states: string[];
-  courses: string[];
-  years: string[];
-  applyUrl: string;
-  verifiedOn: string;
-}
-```
 
 ### 8. Success Metrics (initial targets)
 
