@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document Checklist — Scholarly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../css/common.css" />
+    <link rel="stylesheet" href="../css/documents.css" />
+    <script src="../js/common.js" defer></script>
+    <script src="../js/documents.js" defer></script>
+  </head>
+  <body class="workspace-body">
+    <div class="app-shell">
+      <aside class="app-sidebar" id="workspace-sidebar" aria-label="Workspace navigation"></aside>
+      <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <div class="topbar-left">
+            <button type="button" class="sidebar-menu-btn" id="sidebar-menu-btn" aria-label="Open navigation">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+            </button>
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <a href="dashboard.html">Workspace</a>
+              <span aria-hidden="true">/</span>
+              <span class="breadcrumb-current">Document Checklist</span>
+            </nav>
+          </div>
+          <div class="topbar-right">
+            <a href="readiness.html" id="doc-readiness-link" class="btn btn-primary btn-sm">Open Readiness Center</a>
+          </div>
+        </header>
+
+        <main class="app-content">
+          <div class="page-header">
+            <div>
+              <h1>Document Checklist</h1>
+              <p>Mark available documents locally. No uploads required.</p>
+            </div>
+            <div class="doc-select-wrap">
+              <select id="doc-scheme-select" class="select" aria-label="Filter documents by scholarship"></select>
+            </div>
+          </div>
+
+          <section class="surface pad-md doc-progress-card">
+            <img
+              src="/src/assets/images/readiness_folder_docs_1796365051399.jpg"
+              alt=""
+              aria-hidden="true"
+              class="doc-progress-photo"
+              referrerpolicy="no-referrer"
+              onerror="this.style.display='none'"
+            />
+            <div class="doc-progress-scrim" aria-hidden="true"></div>
+            <div class="dp-top">
+              <div>
+                <h2 id="dp-title">All master documents</h2>
+                <span class="dp-sub num" id="dp-sub">0 / 0 ready</span>
+              </div>
+              <strong class="dp-pct num" id="dp-pct">0%</strong>
+            </div>
+            <div class="progress-track dp-track">
+              <div class="progress-fill" id="dp-bar" style="width: 0%"></div>
+            </div>
+          </section>
+
+          <section class="surface doc-list-card" id="doc-checklist-mount"></section>
+
+          <!-- Planned Future Integration Panel (UI Only) -->
+          <section class="surface-soft pad-md doc-future-panel">
+            <div>
+              <h3>Smart Document Analysis</h3>
+              <p>Automated PDF &amp; expiry checks planned for a future update.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" disabled aria-disabled="true">Coming Soon</button>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

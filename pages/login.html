@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — Scholarly</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../css/common.css" />
+    <link rel="stylesheet" href="../css/login.css" />
+    <script src="../js/common.js" defer></script>
+    <script src="../js/login.js" defer></script>
+  </head>
+  <body>
+    <main class="auth-layout">
+      <aside class="auth-visual">
+        <a href="../index.html" class="brand-link">
+          <img src="../assets/logos/scholarly-mark.svg" alt="Scholarly logo" />
+          <span>Scholarly</span>
+        </a>
+        <div class="auth-visual-copy">
+          <h1>Welcome back to your workspace.</h1>
+          <p>Review matching scholarships, verify missing certificates, and stay ahead of upcoming deadlines.</p>
+          <ul class="auth-points">
+            <li>Transparent condition-by-condition eligibility</li>
+            <li>Scheme-specific document and DBT readiness checks</li>
+            <li>Local browser storage with no sensitive ID fields</li>
+          </ul>
+        </div>
+        <div class="auth-visual-foot">
+          <a href="../index.html">← Back to home</a>
+        </div>
+      </aside>
+
+      <section class="auth-form-side" aria-labelledby="login-heading">
+        <div class="auth-card">
+          <div class="auth-mobile-brand">
+            <a href="../index.html" class="brand-link">
+              <img src="../assets/logos/scholarly-mark.svg" alt="Scholarly logo" />
+              <span>Scholarly</span>
+            </a>
+          </div>
+
+          <h2 id="login-heading">Log in</h2>
+          <p class="auth-sub">Local demo sign-in. Credentials are validated in your browser only.</p>
+
+          <form id="login-form" novalidate>
+            <div class="field">
+              <label for="login-email">Email</label>
+              <input type="email" id="login-email" class="input" placeholder="aarav.mehta@student.demo" autocomplete="email" required />
+              <span class="field-error" id="login-err-email"></span>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="login-password">Password</label>
+                <a href="forgot-password.html" class="inline-link">Forgot password?</a>
+              </div>
+              <div class="password-wrap">
+                <input type="password" id="login-password" class="input" placeholder="Enter your password" autocomplete="current-password" required />
+                <button type="button" class="toggle-pw" id="toggle-login-pw" aria-label="Show password">Show</button>
+              </div>
+              <span class="field-error" id="login-err-pw"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary auth-submit">Login to Dashboard</button>
+            <button type="button" class="btn btn-secondary auth-submit" id="fill-demo-login">Continue with Sample Student</button>
+          </form>
+
+          <p class="auth-switch">
+            New to Scholarly? <a href="signup.html">Create an account</a>
+          </p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
